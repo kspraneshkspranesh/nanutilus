@@ -2,7 +2,7 @@
 
 /**
  * Nautilus Gyroscope
- * Phase 19: Game Over & Level Complete Screens
+ * Phase 20: Web Audio API Sound Effects
  */
 
 const LEVELS = {
@@ -280,6 +280,70 @@ function renderParticles() {
   ctx.restore();
 }
 
+const soundEngine = {
+  ctx: null,
+  muted: false,
+
+  ensureContext() {
+    if (this.muted) return null;
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === "suspended") {
+      this.ctx.resume();
+    }
+    return this.ctx;
+  },
+
+  playTone(freq, duration = 0.14, type = "sine", volume = 0.12) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  },
+
+  playPearl(isEnergyOrb) {
+    this.playTone(isEnergyOrb ? 740 : 587, 0.12, "sine", 0.1);
+    setTimeout(() => this.playTone(isEnergyOrb ? 988 : 784, 0.14, "triangle", 0.08), 55);
+  },
+
+  playHit() {
+    this.playTone(130, 0.22, "sawtooth", 0.14);
+  },
+
+  playEnd(isWin) {
+    if (isWin) {
+      this.playTone(523, 0.12, "triangle", 0.12);
+      setTimeout(() => this.playTone(659, 0.12, "triangle", 0.12), 110);
+      setTimeout(() => this.playTone(784, 0.22, "triangle", 0.12), 220);
+    } else {
+      this.playTone(260, 0.18, "sawtooth", 0.12);
+      setTimeout(() => this.playTone(165, 0.28, "sawtooth", 0.12), 150);
+    }
+  },
+
+  toggleMute() {
+    this.muted = !this.muted;
+    const muteBtn = document.getElementById("muteBtn");
+    if (muteBtn) {
+      muteBtn.textContent = this.muted ? "Sound: Off" : "Sound: On";
+    }
+  },
+};
+
 function checkCollisions() {
   const hitRadius = gyroscope.radius * 0.78;
 
@@ -304,6 +368,7 @@ function checkCollisions() {
         0.25
       );
       spawnBurstParticles(p.x, p.y, p.isEnergyOrb ? "#48e5ff" : "#ffe599", 14);
+      soundEngine.playPearl(p.isEnergyOrb);
       pearlState.items.splice(i, 1);
     }
   }
@@ -320,6 +385,7 @@ function checkCollisions() {
       stabilityState.stability = Math.max(0, stabilityState.stability - 14);
       triggerFeedback(0.28, 9, "rgba(255, 80, 80, 0.45)", 0.45);
       spawnBurstParticles(obs.x, obs.y, "#ff5c5c", 18);
+      soundEngine.playHit();
       obstacleState.items.splice(i, 1);
     }
   }
@@ -937,6 +1003,7 @@ function startLevel(levelKey) {
 
 function endGame(isWin) {
   gameState.status = isWin ? "won" : "lost";
+  soundEngine.playEnd(isWin);
   const cfg = LEVELS[gameState.currentLevelKey] || LEVELS.easy;
   const endOverlay = document.getElementById("endOverlay");
   const endEyebrow = document.getElementById("endEyebrow");
@@ -1008,6 +1075,7 @@ function setupMenu() {
     });
   });
 
+  const muteBtn = document.getElementById("muteBtn");
   const pauseBtn = document.getElementById("pauseBtn");
   const resumeBtn = document.getElementById("resumeBtn");
   const restartBtn = document.getElementById("restartBtn");
@@ -1015,6 +1083,7 @@ function setupMenu() {
   const retryBtn = document.getElementById("retryBtn");
   const endMenuBtn = document.getElementById("endMenuBtn");
 
+  if (muteBtn) muteBtn.addEventListener("click", () => soundEngine.toggleMute());
   if (pauseBtn) pauseBtn.addEventListener("click", togglePause);
   if (resumeBtn) resumeBtn.addEventListener("click", resumeGame);
   if (restartBtn) restartBtn.addEventListener("click", restartCurrentLevel);
