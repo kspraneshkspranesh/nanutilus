@@ -2,7 +2,7 @@
 
 /**
  * Nautilus Gyroscope
- * Phase 5: Player Controls (Keyboard & Mouse/Touch)
+ * Phase 6: Smooth Game Loop & Delta Time
  */
 
 const viewport = {
@@ -255,6 +255,40 @@ function getPlayerControlTorque() {
   return steer * inputState.torqueStrength;
 }
 
+const gameLoopState = {
+  rafId: null,
+  lastTimestamp: 0,
+  maxDt: 0.05,
+};
+
+function updateGame(dt) {
+  const playerTorque = getPlayerControlTorque();
+  updateGyroscopePhysics(dt, playerTorque);
+}
+
+function gameLoop(timestamp) {
+  if (!gameLoopState.lastTimestamp) {
+    gameLoopState.lastTimestamp = timestamp;
+  }
+
+  const rawDt = (timestamp - gameLoopState.lastTimestamp) / 1000;
+  const dt = Math.min(Math.max(rawDt, 0), gameLoopState.maxDt);
+  gameLoopState.lastTimestamp = timestamp;
+
+  updateGame(dt);
+  renderScene();
+
+  gameLoopState.rafId = window.requestAnimationFrame(gameLoop);
+}
+
+function startGameLoop() {
+  if (gameLoopState.rafId !== null) {
+    window.cancelAnimationFrame(gameLoopState.rafId);
+  }
+  gameLoopState.lastTimestamp = 0;
+  gameLoopState.rafId = window.requestAnimationFrame(gameLoop);
+}
+
 window.addEventListener("DOMContentLoaded", () => {
   viewport.canvas = document.getElementById("gameCanvas");
   viewport.ctx = viewport.canvas.getContext("2d");
@@ -262,4 +296,5 @@ window.addEventListener("DOMContentLoaded", () => {
   resizeCanvas();
   setupControls(viewport.canvas);
   window.addEventListener("resize", resizeCanvas);
+  startGameLoop();
 });
