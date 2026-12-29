@@ -26,6 +26,8 @@ body {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: none;
+  user-select: none;
 }
 
 .overlay {
@@ -252,4 +254,22 @@ body {
   font-size: 0.78rem;
   font-weight: 700;
   color: #8effc1;
+}
+
+@media (max-width: 600px) {
+  .menu-card {
+    padding: 1.25rem;
+  }
+
+  .hud {
+    top: 42px;
+    width: 96%;
+    gap: 0.4rem;
+  }
+
+  .hud-pill,
+  .hud-action-btn {
+    padding: 0.3rem 0.65rem;
+    font-size: 0.76rem;
+  }
 }

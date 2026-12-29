@@ -2,7 +2,7 @@
 
 /**
  * Nautilus Gyroscope
- * Phase 21: Per-Level High Scores (localStorage)
+ * Phase 22: Final Polish, Mobile Tuning & README
  */
 
 const LEVELS = {
@@ -99,6 +99,10 @@ function applyLevelConfig(levelKey) {
 
   scoreState.score = 0;
   scoreState.pearlsCollected = 0;
+
+  feedbackState.shakeTime = 0;
+  feedbackState.flashAlpha = 0;
+  particleState.sparks = [];
 }
 
 const viewport = {
