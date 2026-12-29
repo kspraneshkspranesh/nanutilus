@@ -2,7 +2,7 @@
 
 /**
  * Nautilus Gyroscope
- * Phase 10: Collision Detection & Hit Feedback
+ * Phase 11: Bubble & Sparkle Particle System
  */
 
 const viewport = {
@@ -95,6 +95,94 @@ function updateFeedback(dt) {
   }
 }
 
+const particleState = {
+  bubbles: [],
+  sparks: [],
+};
+
+function spawnBurstParticles(x, y, color, count = 12) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 50 + Math.random() * 140;
+    particleState.sparks.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      radius: 2 + Math.random() * 3,
+      life: 0.45 + Math.random() * 0.35,
+      maxLife: 0.8,
+      color,
+    });
+  }
+}
+
+function updateParticles(dt) {
+  // Ambient rising bubbles
+  if (particleState.bubbles.length < 28 && Math.random() < 0.25) {
+    particleState.bubbles.push({
+      x: Math.random() * viewport.width,
+      y: viewport.height + 12,
+      radius: 2 + Math.random() * 4.5,
+      vy: -(35 + Math.random() * 55),
+      wobblePhase: Math.random() * Math.PI * 2,
+      alpha: 0.2 + Math.random() * 0.35,
+    });
+  }
+
+  for (let i = particleState.bubbles.length - 1; i >= 0; i--) {
+    const b = particleState.bubbles[i];
+    b.wobblePhase += dt * 2.5;
+    b.x += Math.sin(b.wobblePhase) * 18 * dt;
+    b.y += b.vy * dt;
+    if (b.y < -15) {
+      particleState.bubbles.splice(i, 1);
+    }
+  }
+
+  // Emit warning sparks when stability is critical
+  if (stabilityState.stability < 30 && Math.random() < 0.3) {
+    spawnBurstParticles(gyroscope.x, gyroscope.y, "#ff6b6b", 2);
+  }
+
+  for (let i = particleState.sparks.length - 1; i >= 0; i--) {
+    const sp = particleState.sparks[i];
+    sp.x += sp.vx * dt;
+    sp.y += sp.vy * dt;
+    sp.vx *= 0.96;
+    sp.vy *= 0.96;
+    sp.life -= dt;
+    if (sp.life <= 0) {
+      particleState.sparks.splice(i, 1);
+    }
+  }
+}
+
+function renderParticles() {
+  const { ctx } = viewport;
+  if (!ctx) return;
+
+  // Render bubbles
+  ctx.save();
+  for (const b of particleState.bubbles) {
+    ctx.strokeStyle = `rgba(180, 240, 255, ${b.alpha})`;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Render sparkles & impact sparks
+  for (const sp of particleState.sparks) {
+    ctx.globalAlpha = Math.max(0, sp.life / sp.maxLife);
+    ctx.fillStyle = sp.color;
+    ctx.beginPath();
+    ctx.arc(sp.x, sp.y, sp.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function checkCollisions() {
   const hitRadius = gyroscope.radius * 0.78;
 
@@ -118,6 +206,7 @@ function checkCollisions() {
         p.isEnergyOrb ? "rgba(72, 229, 255, 0.25)" : "rgba(255, 224, 130, 0.22)",
         0.25
       );
+      spawnBurstParticles(p.x, p.y, p.isEnergyOrb ? "#48e5ff" : "#ffe599", 14);
       pearlState.items.splice(i, 1);
     }
   }
@@ -133,6 +222,7 @@ function checkCollisions() {
       gyroscope.angularVelocity += obs.torqueImpulse;
       stabilityState.stability = Math.max(0, stabilityState.stability - 14);
       triggerFeedback(0.28, 9, "rgba(255, 80, 80, 0.45)", 0.45);
+      spawnBurstParticles(obs.x, obs.y, "#ff5c5c", 18);
       obstacleState.items.splice(i, 1);
     }
   }
@@ -151,6 +241,7 @@ function renderScene() {
 
   renderOceanBackground();
   renderOceanCurrents();
+  renderParticles();
   renderPearls();
   renderObstacles();
   renderStabilityZone();
@@ -658,6 +749,7 @@ function updateGame(dt) {
   updatePearls(dt);
   updateObstacles(dt);
   checkCollisions();
+  updateParticles(dt);
   updateFeedback(dt);
   const playerTorque = getPlayerControlTorque();
   updateGyroscopePhysics(dt, playerTorque + currentState.activeTorque);
