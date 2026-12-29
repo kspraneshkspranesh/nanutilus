@@ -2,7 +2,7 @@
 
 /**
  * Nautilus Gyroscope
- * Phase 3: Nautilus Gyroscope Sprite & Rings
+ * Phase 4: Gyroscope Physics & Angular Momentum
  */
 
 const viewport = {
@@ -18,9 +18,42 @@ const gyroscope = {
   y: 0,
   radius: 76,
   tiltAngle: 0,
+  angularVelocity: 0,
+  angularAcceleration: 0,
+  damping: 0.94,
+  maxTiltAngle: Math.PI / 2.2,
+  driftTorque: 0.35,
   outerRingAngle: 0.25,
   innerRingAngle: -0.4,
+  outerSpinSpeed: 0.9,
+  innerSpinSpeed: -1.4,
 };
+
+function updateGyroscopePhysics(dt, externalTorque = 0) {
+  // Subtle unstable buoyancy torque pushes tilt further when off-center
+  const instabilityTorque = Math.sin(gyroscope.tiltAngle) * 1.15;
+  const totalTorque = externalTorque + instabilityTorque + gyroscope.driftTorque;
+
+  gyroscope.angularAcceleration = totalTorque;
+  gyroscope.angularVelocity += gyroscope.angularAcceleration * dt;
+  gyroscope.angularVelocity *= Math.pow(gyroscope.damping, dt * 60);
+
+  gyroscope.tiltAngle += gyroscope.angularVelocity * dt;
+
+  // Clamp tilt angle at physical gimbal stop
+  if (gyroscope.tiltAngle > gyroscope.maxTiltAngle) {
+    gyroscope.tiltAngle = gyroscope.maxTiltAngle;
+    gyroscope.angularVelocity *= -0.3;
+  } else if (gyroscope.tiltAngle < -gyroscope.maxTiltAngle) {
+    gyroscope.tiltAngle = -gyroscope.maxTiltAngle;
+    gyroscope.angularVelocity *= -0.3;
+  }
+
+  // Spin gimbal rings based on base spin + angular momentum
+  const momentumFactor = 1 + Math.abs(gyroscope.angularVelocity) * 0.4;
+  gyroscope.outerRingAngle += gyroscope.outerSpinSpeed * momentumFactor * dt;
+  gyroscope.innerRingAngle += gyroscope.innerSpinSpeed * momentumFactor * dt;
+}
 
 function resizeCanvas() {
   if (!viewport.canvas || !viewport.ctx) return;
