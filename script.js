@@ -2,7 +2,7 @@
 
 /**
  * Nautilus Gyroscope
- * Phase 7: Stability Zone & Balance Meter
+ * Phase 8: Ocean Currents & Drift Hazards
  */
 
 const viewport = {
@@ -74,9 +74,141 @@ function resizeCanvas() {
 
 function renderScene() {
   renderOceanBackground();
+  renderOceanCurrents();
+  renderObstacles();
   renderStabilityZone();
   renderNautilusGyroscope();
   renderBalanceMeter();
+}
+
+const currentState = {
+  activeTorque: 0,
+  targetTorque: 0,
+  timer: 2.5,
+  gustInterval: 4.5,
+  strength: 1.25,
+  streaks: [],
+};
+
+const obstacleState = {
+  items: [],
+  spawnTimer: 1.5,
+  spawnInterval: 2.4,
+  baseSpeed: 125,
+};
+
+function updateOceanCurrent(dt) {
+  currentState.timer -= dt;
+  if (currentState.timer <= 0) {
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    currentState.targetTorque = dir * currentState.strength * (0.6 + Math.random() * 0.6);
+    currentState.timer = currentState.gustInterval * (0.7 + Math.random() * 0.6);
+  }
+
+  // Smoothly ease current torque
+  currentState.activeTorque += (currentState.targetTorque - currentState.activeTorque) * Math.min(1, dt * 2.5);
+
+  // Maintain ambient current streaks
+  if (currentState.streaks.length < 18 && Math.random() < 0.35) {
+    const dir = currentState.activeTorque >= 0 ? 1 : -1;
+    currentState.streaks.push({
+      x: dir > 0 ? -60 : viewport.width + 60,
+      y: Math.random() * viewport.height,
+      len: 40 + Math.random() * 70,
+      speed: (180 + Math.random() * 140) * dir,
+      alpha: 0.12 + Math.random() * 0.18,
+    });
+  }
+
+  for (let i = currentState.streaks.length - 1; i >= 0; i--) {
+    const s = currentState.streaks[i];
+    s.x += s.speed * dt;
+    if (s.x < -120 || s.x > viewport.width + 120) {
+      currentState.streaks.splice(i, 1);
+    }
+  }
+}
+
+function renderOceanCurrents() {
+  const { ctx } = viewport;
+  if (!ctx) return;
+
+  ctx.save();
+  ctx.lineCap = "round";
+  for (const s of currentState.streaks) {
+    ctx.strokeStyle = `rgba(130, 225, 255, ${s.alpha})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(s.x, s.y);
+    ctx.lineTo(s.x + s.len, s.y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function spawnObstacle() {
+  const fromLeft = Math.random() < 0.5;
+  const radius = 16 + Math.random() * 14;
+  const speed = obstacleState.baseSpeed * (0.85 + Math.random() * 0.45);
+  obstacleState.items.push({
+    x: fromLeft ? -radius - 10 : viewport.width + radius + 10,
+    y: viewport.height * (0.2 + Math.random() * 0.6),
+    vx: fromLeft ? speed : -speed,
+    vy: (Math.random() - 0.5) * 35,
+    radius,
+    rotation: Math.random() * Math.PI * 2,
+    rotSpeed: (Math.random() - 0.5) * 2.2,
+    torqueImpulse: (fromLeft ? 1 : -1) * 1.4,
+  });
+}
+
+function updateObstacles(dt) {
+  obstacleState.spawnTimer -= dt;
+  if (obstacleState.spawnTimer <= 0) {
+    spawnObstacle();
+    obstacleState.spawnTimer = obstacleState.spawnInterval * (0.75 + Math.random() * 0.5);
+  }
+
+  for (let i = obstacleState.items.length - 1; i >= 0; i--) {
+    const obs = obstacleState.items[i];
+    obs.x += obs.vx * dt;
+    obs.y += obs.vy * dt;
+    obs.rotation += obs.rotSpeed * dt;
+
+    if (obs.x < -80 || obs.x > viewport.width + 80 || obs.y < -80 || obs.y > viewport.height + 80) {
+      obstacleState.items.splice(i, 1);
+    }
+  }
+}
+
+function renderObstacles() {
+  const { ctx } = viewport;
+  if (!ctx) return;
+
+  for (const obs of obstacleState.items) {
+    ctx.save();
+    ctx.translate(obs.x, obs.y);
+    ctx.rotate(obs.rotation);
+
+    // Sea mine / jagged rock body
+    ctx.fillStyle = "#2b3d4f";
+    ctx.strokeStyle = "#ff7b7b";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, obs.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Spikes
+    for (let s = 0; s < 6; s++) {
+      const a = (s * Math.PI) / 3;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * obs.radius, Math.sin(a) * obs.radius);
+      ctx.lineTo(Math.cos(a) * (obs.radius + 6), Math.sin(a) * (obs.radius + 6));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 }
 
 const stabilityState = {
@@ -356,8 +488,10 @@ const gameLoopState = {
 };
 
 function updateGame(dt) {
+  updateOceanCurrent(dt);
+  updateObstacles(dt);
   const playerTorque = getPlayerControlTorque();
-  updateGyroscopePhysics(dt, playerTorque);
+  updateGyroscopePhysics(dt, playerTorque + currentState.activeTorque);
   updateStability(dt);
 }
 
