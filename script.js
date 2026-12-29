@@ -2,7 +2,7 @@
 
 /**
  * Nautilus Gyroscope
- * Phase 8: Ocean Currents & Drift Hazards
+ * Phase 9: Collectible Pearls & Energy Orbs
  */
 
 const viewport = {
@@ -75,10 +75,90 @@ function resizeCanvas() {
 function renderScene() {
   renderOceanBackground();
   renderOceanCurrents();
+  renderPearls();
   renderObstacles();
   renderStabilityZone();
   renderNautilusGyroscope();
   renderBalanceMeter();
+}
+
+const scoreState = {
+  score: 0,
+  pearlsCollected: 0,
+};
+
+const pearlState = {
+  items: [],
+  spawnTimer: 1.2,
+  spawnInterval: 2.0,
+};
+
+function spawnPearl() {
+  const isEnergyOrb = Math.random() < 0.3;
+  const radius = isEnergyOrb ? 13 : 10;
+  const fromLeft = Math.random() < 0.5;
+  const speed = 75 + Math.random() * 55;
+
+  pearlState.items.push({
+    x: fromLeft ? -radius - 10 : viewport.width + radius + 10,
+    y: viewport.height * (0.25 + Math.random() * 0.5),
+    vx: fromLeft ? speed : -speed,
+    bobPhase: Math.random() * Math.PI * 2,
+    radius,
+    isEnergyOrb,
+    points: isEnergyOrb ? 25 : 10,
+    stabilityBoost: isEnergyOrb ? 18 : 8,
+  });
+}
+
+function updatePearls(dt) {
+  pearlState.spawnTimer -= dt;
+  if (pearlState.spawnTimer <= 0) {
+    spawnPearl();
+    pearlState.spawnTimer = pearlState.spawnInterval * (0.75 + Math.random() * 0.5);
+  }
+
+  for (let i = pearlState.items.length - 1; i >= 0; i--) {
+    const p = pearlState.items[i];
+    p.x += p.vx * dt;
+    p.bobPhase += dt * 3;
+    p.y += Math.sin(p.bobPhase) * 24 * dt;
+
+    if (p.x < -60 || p.x > viewport.width + 60) {
+      pearlState.items.splice(i, 1);
+    }
+  }
+}
+
+function renderPearls() {
+  const { ctx } = viewport;
+  if (!ctx) return;
+
+  for (const p of pearlState.items) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    const glowColor = p.isEnergyOrb ? "rgba(72, 229, 255, 0.75)" : "rgba(255, 240, 200, 0.75)";
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = 14;
+
+    const grad = ctx.createRadialGradient(-3, -3, 2, 0, 0, p.radius);
+    if (p.isEnergyOrb) {
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(0.5, "#48e5ff");
+      grad.addColorStop(1, "#0077b6");
+    } else {
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(0.6, "#ffe8cc");
+      grad.addColorStop(1, "#d9a441");
+    }
+
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 }
 
 const currentState = {
@@ -489,6 +569,7 @@ const gameLoopState = {
 
 function updateGame(dt) {
   updateOceanCurrent(dt);
+  updatePearls(dt);
   updateObstacles(dt);
   const playerTorque = getPlayerControlTorque();
   updateGyroscopePhysics(dt, playerTorque + currentState.activeTorque);
