@@ -2,7 +2,7 @@
 
 /**
  * Nautilus Gyroscope
- * Phase 14: Medium Level Implementation
+ * Phase 15: Hard Level Implementation
  */
 
 const LEVELS = {
@@ -41,6 +41,24 @@ const LEVELS = {
     obstacleSpawnInterval: 2.2,
     obstacleBaseSpeed: 135,
     pearlSpawnInterval: 2.1,
+  },
+  hard: {
+    key: "hard",
+    label: "Hard",
+    badge: "Abyssal Trench",
+    description: "Turbulent surging currents, tight stability arc, and rapid hazards.",
+    colorAccent: "#ff5c5c",
+    targetTime: 75,
+    safeAngle: 0.28,
+    drainRate: 30,
+    recoverRate: 8,
+    driftTorque: 0.42,
+    instabilityFactor: 1.52,
+    currentStrength: 2.05,
+    gustInterval: 2.9,
+    obstacleSpawnInterval: 1.5,
+    obstacleBaseSpeed: 185,
+    pearlSpawnInterval: 2.7,
   },
 };
 
