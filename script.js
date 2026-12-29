@@ -2,8 +2,64 @@
 
 /**
  * Nautilus Gyroscope
- * Phase 11: Bubble & Sparkle Particle System
+ * Phase 12: Level Configuration Architecture
  */
+
+const LEVELS = {
+  easy: {
+    key: "easy",
+    label: "Easy",
+    description: "Calm currents and wide stability arc",
+    targetTime: 45,
+    safeAngle: 0.52,
+    drainRate: 16,
+    recoverRate: 14,
+    driftTorque: 0.2,
+    currentStrength: 0.75,
+    gustInterval: 6.0,
+    obstacleSpawnInterval: 3.2,
+    obstacleBaseSpeed: 95,
+    pearlSpawnInterval: 1.7,
+  },
+};
+
+const gameState = {
+  status: "playing",
+  currentLevelKey: "easy",
+  elapsedTime: 0,
+  targetTime: 45,
+};
+
+function applyLevelConfig(levelKey) {
+  const cfg = LEVELS[levelKey] || LEVELS.easy;
+  gameState.currentLevelKey = cfg.key;
+  gameState.targetTime = cfg.targetTime;
+  gameState.elapsedTime = 0;
+
+  stabilityState.safeAngle = cfg.safeAngle;
+  stabilityState.drainRate = cfg.drainRate;
+  stabilityState.recoverRate = cfg.recoverRate;
+  stabilityState.stability = stabilityState.maxStability;
+
+  gyroscope.driftTorque = cfg.driftTorque;
+  gyroscope.tiltAngle = 0;
+  gyroscope.angularVelocity = 0;
+
+  currentState.strength = cfg.currentStrength;
+  currentState.gustInterval = cfg.gustInterval;
+  currentState.activeTorque = 0;
+  currentState.targetTorque = 0;
+
+  obstacleState.spawnInterval = cfg.obstacleSpawnInterval;
+  obstacleState.baseSpeed = cfg.obstacleBaseSpeed;
+  obstacleState.items = [];
+
+  pearlState.spawnInterval = cfg.pearlSpawnInterval;
+  pearlState.items = [];
+
+  scoreState.score = 0;
+  scoreState.pearlsCollected = 0;
+}
 
 const viewport = {
   canvas: null,
@@ -745,6 +801,9 @@ const gameLoopState = {
 };
 
 function updateGame(dt) {
+  if (gameState.status !== "playing") return;
+
+  gameState.elapsedTime += dt;
   updateOceanCurrent(dt);
   updatePearls(dt);
   updateObstacles(dt);
@@ -785,6 +844,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
   resizeCanvas();
   setupControls(viewport.canvas);
+  applyLevelConfig("easy");
   window.addEventListener("resize", resizeCanvas);
   startGameLoop();
 });
