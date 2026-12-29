@@ -2,7 +2,7 @@
 
 /**
  * Nautilus Gyroscope
- * Phase 6: Smooth Game Loop & Delta Time
+ * Phase 7: Stability Zone & Balance Meter
  */
 
 const viewport = {
@@ -74,7 +74,101 @@ function resizeCanvas() {
 
 function renderScene() {
   renderOceanBackground();
+  renderStabilityZone();
   renderNautilusGyroscope();
+  renderBalanceMeter();
+}
+
+const stabilityState = {
+  stability: 100,
+  maxStability: 100,
+  safeAngle: 0.42,
+  drainRate: 24,
+  recoverRate: 10,
+  inSafeZone: true,
+};
+
+function updateStability(dt) {
+  const absTilt = Math.abs(gyroscope.tiltAngle);
+  stabilityState.inSafeZone = absTilt <= stabilityState.safeAngle;
+
+  if (stabilityState.inSafeZone) {
+    stabilityState.stability = Math.min(
+      stabilityState.maxStability,
+      stabilityState.stability + stabilityState.recoverRate * dt
+    );
+  } else {
+    const excessRatio = (absTilt - stabilityState.safeAngle) / Math.max(0.1, gyroscope.maxTiltAngle - stabilityState.safeAngle);
+    const drain = stabilityState.drainRate * (0.6 + excessRatio * 1.2);
+    stabilityState.stability = Math.max(0, stabilityState.stability - drain * dt);
+  }
+}
+
+function renderStabilityZone() {
+  const { ctx } = viewport;
+  if (!ctx) return;
+
+  const { x, y, radius, tiltAngle } = gyroscope;
+  const arcRadius = radius + 24;
+  const topAngle = -Math.PI / 2;
+
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Background full gimbal arc
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(0, 0, arcRadius, topAngle - gyroscope.maxTiltAngle, topAngle + gyroscope.maxTiltAngle);
+  ctx.stroke();
+
+  // Safe stability zone arc
+  ctx.strokeStyle = stabilityState.inSafeZone
+    ? "rgba(72, 229, 255, 0.85)"
+    : "rgba(255, 107, 107, 0.85)";
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.arc(0, 0, arcRadius, topAngle - stabilityState.safeAngle, topAngle + stabilityState.safeAngle);
+  ctx.stroke();
+
+  // Tilt pointer needle
+  const needleAngle = topAngle + tiltAngle;
+  ctx.strokeStyle = stabilityState.inSafeZone ? "#8effc1" : "#ff6b6b";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(Math.cos(needleAngle) * (arcRadius - 10), Math.sin(needleAngle) * (arcRadius - 10));
+  ctx.lineTo(Math.cos(needleAngle) * (arcRadius + 10), Math.sin(needleAngle) * (arcRadius + 10));
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function renderBalanceMeter() {
+  const { ctx, width } = viewport;
+  if (!ctx) return;
+
+  const barWidth = Math.min(260, width * 0.6);
+  const barHeight = 12;
+  const x = (width - barWidth) / 2;
+  const y = 24;
+  const ratio = stabilityState.stability / stabilityState.maxStability;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(2, 13, 24, 0.7)";
+  ctx.strokeStyle = "rgba(120, 220, 255, 0.4)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(x, y, barWidth, barHeight, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = ratio > 0.5 ? "#48e5ff" : ratio > 0.25 ? "#ffd166" : "#ff5c5c";
+  if (ratio > 0) {
+    ctx.beginPath();
+    ctx.roundRect(x + 2, y + 2, Math.max(4, (barWidth - 4) * ratio), barHeight - 4, 4);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 function renderNautilusGyroscope() {
@@ -264,6 +358,7 @@ const gameLoopState = {
 function updateGame(dt) {
   const playerTorque = getPlayerControlTorque();
   updateGyroscopePhysics(dt, playerTorque);
+  updateStability(dt);
 }
 
 function gameLoop(timestamp) {
