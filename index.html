@@ -10,6 +10,29 @@
   <main id="app">
     <canvas id="gameCanvas" aria-label="Nautilus Gyroscope Game Canvas"></canvas>
 
+    <header id="hud" class="hud hidden" aria-label="Game Telemetry">
+      <div class="hud-pill">
+        <span class="hud-label">Level</span>
+        <strong id="hudLevel">Easy</strong>
+      </div>
+      <div class="hud-pill">
+        <span class="hud-label">Score</span>
+        <strong id="hudScore">0</strong>
+      </div>
+      <div class="hud-pill">
+        <span class="hud-label">Stability</span>
+        <strong id="hudStability">100%</strong>
+      </div>
+      <div class="hud-pill">
+        <span class="hud-label">Time</span>
+        <strong id="hudTime">0.0 / 45s</strong>
+      </div>
+      <div class="hud-pill">
+        <span class="hud-label">Tilt</span>
+        <strong id="hudTilt">0°</strong>
+      </div>
+    </header>
+
     <section id="menuOverlay" class="overlay" aria-label="Level Selection Menu">
       <div class="menu-card">
         <p class="eyebrow">2D Underwater Balance</p>

@@ -2,7 +2,7 @@
 
 /**
  * Nautilus Gyroscope
- * Phase 16: Level Selection Menu UI
+ * Phase 17: HUD & Live Telemetry
  */
 
 const LEVELS = {
@@ -854,6 +854,7 @@ function updateGame(dt) {
   const playerTorque = getPlayerControlTorque();
   updateGyroscopePhysics(dt, playerTorque + currentState.activeTorque);
   updateStability(dt);
+  updateHud();
 }
 
 function gameLoop(timestamp) {
@@ -879,11 +880,51 @@ function startGameLoop() {
   gameLoopState.rafId = window.requestAnimationFrame(gameLoop);
 }
 
+const hudElements = {
+  container: null,
+  level: null,
+  score: null,
+  stability: null,
+  time: null,
+  tilt: null,
+};
+
+function setupHud() {
+  hudElements.container = document.getElementById("hud");
+  hudElements.level = document.getElementById("hudLevel");
+  hudElements.score = document.getElementById("hudScore");
+  hudElements.stability = document.getElementById("hudStability");
+  hudElements.time = document.getElementById("hudTime");
+  hudElements.tilt = document.getElementById("hudTilt");
+}
+
+function updateHud() {
+  if (!hudElements.container) return;
+
+  const cfg = LEVELS[gameState.currentLevelKey] || LEVELS.easy;
+  const tiltDeg = Math.round((gyroscope.tiltAngle * 180) / Math.PI);
+
+  if (hudElements.level) {
+    hudElements.level.textContent = cfg.label;
+    hudElements.level.style.color = cfg.colorAccent;
+  }
+  if (hudElements.score) hudElements.score.textContent = String(scoreState.score);
+  if (hudElements.stability) {
+    hudElements.stability.textContent = `${Math.round(stabilityState.stability)}%`;
+  }
+  if (hudElements.time) {
+    hudElements.time.textContent = `${gameState.elapsedTime.toFixed(1)} / ${gameState.targetTime}s`;
+  }
+  if (hudElements.tilt) hudElements.tilt.textContent = `${tiltDeg}°`;
+}
+
 function startLevel(levelKey) {
   applyLevelConfig(levelKey);
   gameState.status = "playing";
   const menuOverlay = document.getElementById("menuOverlay");
   if (menuOverlay) menuOverlay.classList.add("hidden");
+  if (hudElements.container) hudElements.container.classList.remove("hidden");
+  updateHud();
 }
 
 function setupMenu() {
@@ -901,6 +942,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
   resizeCanvas();
   setupControls(viewport.canvas);
+  setupHud();
   setupMenu();
   applyLevelConfig("easy");
   window.addEventListener("resize", resizeCanvas);

@@ -44,6 +44,42 @@ body {
   display: none;
 }
 
+.hud {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.hud.hidden {
+  display: none;
+}
+
+.hud-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(4, 20, 36, 0.78);
+  border: 1px solid rgba(72, 229, 255, 0.28);
+  font-size: 0.85rem;
+  backdrop-filter: blur(4px);
+}
+
+.hud-label {
+  color: #8cc4de;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
 .menu-card {
   width: min(760px, 100%);
   padding: 2rem;
