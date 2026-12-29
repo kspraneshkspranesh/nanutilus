@@ -2,7 +2,7 @@
 
 /**
  * Nautilus Gyroscope
- * Phase 4: Gyroscope Physics & Angular Momentum
+ * Phase 5: Player Controls (Keyboard & Mouse/Touch)
  */
 
 const viewport = {
@@ -195,10 +195,71 @@ function renderOceanBackground() {
   ctx.restore();
 }
 
+const inputState = {
+  left: false,
+  right: false,
+  pointerActive: false,
+  pointerSteer: 0,
+  torqueStrength: 3.4,
+};
+
+function setupControls(canvas) {
+  window.addEventListener("keydown", (event) => {
+    if (event.code === "ArrowLeft" || event.code === "KeyA") {
+      inputState.left = true;
+    } else if (event.code === "ArrowRight" || event.code === "KeyD") {
+      inputState.right = true;
+    }
+  });
+
+  window.addEventListener("keyup", (event) => {
+    if (event.code === "ArrowLeft" || event.code === "KeyA") {
+      inputState.left = false;
+    } else if (event.code === "ArrowRight" || event.code === "KeyD") {
+      inputState.right = false;
+    }
+  });
+
+  const updatePointerSteer = (clientX) => {
+    const centerX = viewport.width / 2 || 1;
+    const normalized = (clientX - centerX) / centerX;
+    inputState.pointerSteer = Math.max(-1, Math.min(1, normalized));
+  };
+
+  canvas.addEventListener("pointerdown", (event) => {
+    inputState.pointerActive = true;
+    updatePointerSteer(event.clientX);
+  });
+
+  window.addEventListener("pointermove", (event) => {
+    if (!inputState.pointerActive) return;
+    updatePointerSteer(event.clientX);
+  });
+
+  const releasePointer = () => {
+    inputState.pointerActive = false;
+    inputState.pointerSteer = 0;
+  };
+
+  window.addEventListener("pointerup", releasePointer);
+  window.addEventListener("pointercancel", releasePointer);
+}
+
+function getPlayerControlTorque() {
+  let steer = 0;
+  if (inputState.left) steer -= 1;
+  if (inputState.right) steer += 1;
+  if (inputState.pointerActive && steer === 0) {
+    steer = inputState.pointerSteer;
+  }
+  return steer * inputState.torqueStrength;
+}
+
 window.addEventListener("DOMContentLoaded", () => {
   viewport.canvas = document.getElementById("gameCanvas");
   viewport.ctx = viewport.canvas.getContext("2d");
 
   resizeCanvas();
+  setupControls(viewport.canvas);
   window.addEventListener("resize", resizeCanvas);
 });
