@@ -9,6 +9,37 @@
 <body>
   <main id="app">
     <canvas id="gameCanvas" aria-label="Nautilus Gyroscope Game Canvas"></canvas>
+
+    <section id="menuOverlay" class="overlay" aria-label="Level Selection Menu">
+      <div class="menu-card">
+        <p class="eyebrow">2D Underwater Balance</p>
+        <h1>Nautilus Gyroscope</h1>
+        <p class="subtitle">
+          Keep the gyroscope centered inside the stability arc using <strong>A / D</strong>,
+          <strong>Arrow Keys</strong>, or <strong>Drag</strong>.
+        </p>
+
+        <div class="level-grid">
+          <button type="button" class="level-btn easy" data-level="easy">
+            <span class="level-badge">Calm Depths</span>
+            <strong class="level-title">Easy</strong>
+            <span class="level-desc">Gentle currents, wide safe arc, 45s target</span>
+          </button>
+
+          <button type="button" class="level-btn medium" data-level="medium">
+            <span class="level-badge">Tidal Ridge</span>
+            <strong class="level-title">Medium</strong>
+            <span class="level-desc">Alternating currents, tighter arc, 60s target</span>
+          </button>
+
+          <button type="button" class="level-btn hard" data-level="hard">
+            <span class="level-badge">Abyssal Trench</span>
+            <strong class="level-title">Hard</strong>
+            <span class="level-desc">Turbulent surges, narrow arc, 75s target</span>
+          </button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <script src="script.js"></script>

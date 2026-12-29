@@ -2,7 +2,7 @@
 
 /**
  * Nautilus Gyroscope
- * Phase 15: Hard Level Implementation
+ * Phase 16: Level Selection Menu UI
  */
 
 const LEVELS = {
@@ -63,7 +63,7 @@ const LEVELS = {
 };
 
 const gameState = {
-  status: "playing",
+  status: "menu",
   currentLevelKey: "easy",
   elapsedTime: 0,
   targetTime: 45,
@@ -879,12 +879,29 @@ function startGameLoop() {
   gameLoopState.rafId = window.requestAnimationFrame(gameLoop);
 }
 
+function startLevel(levelKey) {
+  applyLevelConfig(levelKey);
+  gameState.status = "playing";
+  const menuOverlay = document.getElementById("menuOverlay");
+  if (menuOverlay) menuOverlay.classList.add("hidden");
+}
+
+function setupMenu() {
+  const buttons = document.querySelectorAll(".level-btn[data-level]");
+  buttons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      startLevel(btn.dataset.level);
+    });
+  });
+}
+
 window.addEventListener("DOMContentLoaded", () => {
   viewport.canvas = document.getElementById("gameCanvas");
   viewport.ctx = viewport.canvas.getContext("2d");
 
   resizeCanvas();
   setupControls(viewport.canvas);
+  setupMenu();
   applyLevelConfig("easy");
   window.addEventListener("resize", resizeCanvas);
   startGameLoop();
