@@ -2,7 +2,7 @@
 
 /**
  * Nautilus Gyroscope
- * Phase 13: Easy Level Implementation
+ * Phase 14: Medium Level Implementation
  */
 
 const LEVELS = {
@@ -23,6 +23,24 @@ const LEVELS = {
     obstacleSpawnInterval: 3.3,
     obstacleBaseSpeed: 90,
     pearlSpawnInterval: 1.6,
+  },
+  medium: {
+    key: "medium",
+    label: "Medium",
+    badge: "Tidal Ridge",
+    description: "Stronger alternating currents, narrower safe arc, and faster hazards.",
+    colorAccent: "#ffd166",
+    targetTime: 60,
+    safeAngle: 0.4,
+    drainRate: 22,
+    recoverRate: 11,
+    driftTorque: 0.28,
+    instabilityFactor: 1.18,
+    currentStrength: 1.35,
+    gustInterval: 4.2,
+    obstacleSpawnInterval: 2.2,
+    obstacleBaseSpeed: 135,
+    pearlSpawnInterval: 2.1,
   },
 };
 
