@@ -2,7 +2,7 @@
 
 /**
  * Nautilus Gyroscope
- * Phase 9: Collectible Pearls & Energy Orbs
+ * Phase 10: Collision Detection & Hit Feedback
  */
 
 const viewport = {
@@ -72,14 +72,100 @@ function resizeCanvas() {
   renderScene();
 }
 
+const feedbackState = {
+  shakeTime: 0,
+  shakeIntensity: 0,
+  flashAlpha: 0,
+  flashColor: "rgba(255, 92, 92, 0.35)",
+};
+
+function triggerFeedback(shakeTime, shakeIntensity, flashColor, flashAlpha) {
+  feedbackState.shakeTime = shakeTime;
+  feedbackState.shakeIntensity = shakeIntensity;
+  feedbackState.flashColor = flashColor;
+  feedbackState.flashAlpha = flashAlpha;
+}
+
+function updateFeedback(dt) {
+  if (feedbackState.shakeTime > 0) {
+    feedbackState.shakeTime = Math.max(0, feedbackState.shakeTime - dt);
+  }
+  if (feedbackState.flashAlpha > 0) {
+    feedbackState.flashAlpha = Math.max(0, feedbackState.flashAlpha - dt * 1.8);
+  }
+}
+
+function checkCollisions() {
+  const hitRadius = gyroscope.radius * 0.78;
+
+  // Pearl & Energy Orb collection
+  for (let i = pearlState.items.length - 1; i >= 0; i--) {
+    const p = pearlState.items[i];
+    const dx = p.x - gyroscope.x;
+    const dy = p.y - gyroscope.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist <= hitRadius + p.radius) {
+      scoreState.score += p.points;
+      scoreState.pearlsCollected += 1;
+      stabilityState.stability = Math.min(
+        stabilityState.maxStability,
+        stabilityState.stability + p.stabilityBoost
+      );
+      triggerFeedback(
+        0.08,
+        2,
+        p.isEnergyOrb ? "rgba(72, 229, 255, 0.25)" : "rgba(255, 224, 130, 0.22)",
+        0.25
+      );
+      pearlState.items.splice(i, 1);
+    }
+  }
+
+  // Obstacle impact
+  for (let i = obstacleState.items.length - 1; i >= 0; i--) {
+    const obs = obstacleState.items[i];
+    const dx = obs.x - gyroscope.x;
+    const dy = obs.y - gyroscope.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist <= hitRadius + obs.radius) {
+      gyroscope.angularVelocity += obs.torqueImpulse;
+      stabilityState.stability = Math.max(0, stabilityState.stability - 14);
+      triggerFeedback(0.28, 9, "rgba(255, 80, 80, 0.45)", 0.45);
+      obstacleState.items.splice(i, 1);
+    }
+  }
+}
+
 function renderScene() {
+  const { ctx, width, height } = viewport;
+  if (!ctx) return;
+
+  ctx.save();
+  if (feedbackState.shakeTime > 0) {
+    const sx = (Math.random() - 0.5) * 2 * feedbackState.shakeIntensity;
+    const sy = (Math.random() - 0.5) * 2 * feedbackState.shakeIntensity;
+    ctx.translate(sx, sy);
+  }
+
   renderOceanBackground();
   renderOceanCurrents();
   renderPearls();
   renderObstacles();
   renderStabilityZone();
   renderNautilusGyroscope();
+  ctx.restore();
+
   renderBalanceMeter();
+
+  if (feedbackState.flashAlpha > 0) {
+    ctx.save();
+    ctx.globalAlpha = feedbackState.flashAlpha;
+    ctx.fillStyle = feedbackState.flashColor;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+  }
 }
 
 const scoreState = {
@@ -571,6 +657,8 @@ function updateGame(dt) {
   updateOceanCurrent(dt);
   updatePearls(dt);
   updateObstacles(dt);
+  checkCollisions();
+  updateFeedback(dt);
   const playerTorque = getPlayerControlTorque();
   updateGyroscopePhysics(dt, playerTorque + currentState.activeTorque);
   updateStability(dt);
