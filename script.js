@@ -2,7 +2,7 @@
 
 /**
  * Nautilus Gyroscope
- * Phase 18: Pause, Resume & Quick Restart
+ * Phase 19: Game Over & Level Complete Screens
  */
 
 const LEVELS = {
@@ -855,6 +855,12 @@ function updateGame(dt) {
   updateGyroscopePhysics(dt, playerTorque + currentState.activeTorque);
   updateStability(dt);
   updateHud();
+
+  if (stabilityState.stability <= 0) {
+    endGame(false);
+  } else if (gameState.elapsedTime >= gameState.targetTime) {
+    endGame(true);
+  }
 }
 
 function gameLoop(timestamp) {
@@ -922,9 +928,41 @@ function startLevel(levelKey) {
   applyLevelConfig(levelKey);
   gameState.status = "playing";
   const menuOverlay = document.getElementById("menuOverlay");
+  const endOverlay = document.getElementById("endOverlay");
   if (menuOverlay) menuOverlay.classList.add("hidden");
+  if (endOverlay) endOverlay.classList.add("hidden");
   if (hudElements.container) hudElements.container.classList.remove("hidden");
   updateHud();
+}
+
+function endGame(isWin) {
+  gameState.status = isWin ? "won" : "lost";
+  const cfg = LEVELS[gameState.currentLevelKey] || LEVELS.easy;
+  const endOverlay = document.getElementById("endOverlay");
+  const endEyebrow = document.getElementById("endEyebrow");
+  const endTitle = document.getElementById("endTitle");
+  const endSummary = document.getElementById("endSummary");
+  const endStats = document.getElementById("endStats");
+
+  if (endEyebrow) {
+    endEyebrow.textContent = isWin ? `${cfg.label} Cleared` : `${cfg.label} Failed`;
+  }
+  if (endTitle) {
+    endTitle.textContent = isWin ? "Level Complete!" : "Gyroscope Destabilized";
+  }
+  if (endSummary) {
+    endSummary.textContent = isWin
+      ? `You stabilized the Nautilus through ${cfg.badge} for ${cfg.targetTime}s.`
+      : "Stability dropped to 0%. Keep the needle inside the safe arc!";
+  }
+  if (endStats) {
+    endStats.innerHTML = `
+      <span>Score: <strong>${scoreState.score}</strong></span>
+      <span>Pearls: <strong>${scoreState.pearlsCollected}</strong></span>
+      <span>Time: <strong>${Math.min(gameState.elapsedTime, cfg.targetTime).toFixed(1)}s</strong></span>
+    `;
+  }
+  if (endOverlay) endOverlay.classList.remove("hidden");
 }
 
 function togglePause() {
@@ -954,8 +992,10 @@ function restartCurrentLevel() {
 function returnToMenu() {
   gameState.status = "menu";
   const pauseOverlay = document.getElementById("pauseOverlay");
+  const endOverlay = document.getElementById("endOverlay");
   const menuOverlay = document.getElementById("menuOverlay");
   if (pauseOverlay) pauseOverlay.classList.add("hidden");
+  if (endOverlay) endOverlay.classList.add("hidden");
   if (hudElements.container) hudElements.container.classList.add("hidden");
   if (menuOverlay) menuOverlay.classList.remove("hidden");
 }
@@ -972,11 +1012,15 @@ function setupMenu() {
   const resumeBtn = document.getElementById("resumeBtn");
   const restartBtn = document.getElementById("restartBtn");
   const pauseMenuBtn = document.getElementById("pauseMenuBtn");
+  const retryBtn = document.getElementById("retryBtn");
+  const endMenuBtn = document.getElementById("endMenuBtn");
 
   if (pauseBtn) pauseBtn.addEventListener("click", togglePause);
   if (resumeBtn) resumeBtn.addEventListener("click", resumeGame);
   if (restartBtn) restartBtn.addEventListener("click", restartCurrentLevel);
   if (pauseMenuBtn) pauseMenuBtn.addEventListener("click", returnToMenu);
+  if (retryBtn) retryBtn.addEventListener("click", restartCurrentLevel);
+  if (endMenuBtn) endMenuBtn.addEventListener("click", returnToMenu);
 
   window.addEventListener("keydown", (event) => {
     if (event.code === "KeyP" || event.code === "Escape") {
