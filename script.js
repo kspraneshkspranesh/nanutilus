@@ -2,7 +2,7 @@
 
 /**
  * Nautilus Gyroscope
- * Phase 2: Deep-Sea Canvas & Responsive Viewport
+ * Phase 3: Nautilus Gyroscope Sprite & Rings
  */
 
 const viewport = {
@@ -11,6 +11,15 @@ const viewport = {
   width: 0,
   height: 0,
   dpr: 1,
+};
+
+const gyroscope = {
+  x: 0,
+  y: 0,
+  radius: 76,
+  tiltAngle: 0,
+  outerRingAngle: 0.25,
+  innerRingAngle: -0.4,
 };
 
 function resizeCanvas() {
@@ -24,7 +33,100 @@ function resizeCanvas() {
   viewport.canvas.height = Math.floor(viewport.height * viewport.dpr);
   viewport.ctx.setTransform(viewport.dpr, 0, 0, viewport.dpr, 0, 0);
 
+  gyroscope.x = viewport.width / 2;
+  gyroscope.y = viewport.height / 2;
+
+  renderScene();
+}
+
+function renderScene() {
   renderOceanBackground();
+  renderNautilusGyroscope();
+}
+
+function renderNautilusGyroscope() {
+  const { ctx } = viewport;
+  if (!ctx) return;
+
+  const { x, y, radius, tiltAngle, outerRingAngle, innerRingAngle } = gyroscope;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(tiltAngle);
+
+  // Outer brass gimbal ring
+  ctx.save();
+  ctx.rotate(outerRingAngle);
+  ctx.strokeStyle = "#d9a441";
+  ctx.lineWidth = 6;
+  ctx.shadowColor = "rgba(217, 164, 65, 0.45)";
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Cardinal degree ticks on outer ring
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "#ffe599";
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI) / 6;
+    const innerR = i % 3 === 0 ? radius - 10 : radius - 6;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * innerR, Math.sin(a) * innerR);
+    ctx.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Inner bioluminescent cyan gimbal ring
+  ctx.save();
+  ctx.rotate(innerRingAngle);
+  ctx.strokeStyle = "#48e5ff";
+  ctx.lineWidth = 4;
+  ctx.shadowColor = "rgba(72, 229, 255, 0.5)";
+  ctx.shadowBlur = 10;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, radius * 0.78, radius * 0.62, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Central Nautilus shell body
+  const shellRadius = radius * 0.48;
+  const shellGrad = ctx.createRadialGradient(-8, -8, 4, 0, 0, shellRadius);
+  shellGrad.addColorStop(0, "#fff2d6");
+  shellGrad.addColorStop(0.55, "#e09f5a");
+  shellGrad.addColorStop(1, "#7c3f1d");
+
+  ctx.fillStyle = shellGrad;
+  ctx.beginPath();
+  ctx.arc(0, 0, shellRadius, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#ffd9a0";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Nautilus spiral chambers
+  ctx.strokeStyle = "rgba(70, 28, 10, 0.7)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let t = 0; t <= Math.PI * 4.2; t += 0.15) {
+    const r = (t / (Math.PI * 4.2)) * (shellRadius * 0.88);
+    const sx = Math.cos(t) * r;
+    const sy = Math.sin(t) * r;
+    if (t === 0) ctx.moveTo(sx, sy);
+    else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+
+  // Center gyroscope pivot core
+  ctx.fillStyle = "#48e5ff";
+  ctx.beginPath();
+  ctx.arc(0, 0, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
 }
 
 function renderOceanBackground() {
