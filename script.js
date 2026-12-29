@@ -2,24 +2,27 @@
 
 /**
  * Nautilus Gyroscope
- * Phase 12: Level Configuration Architecture
+ * Phase 13: Easy Level Implementation
  */
 
 const LEVELS = {
   easy: {
     key: "easy",
     label: "Easy",
-    description: "Calm currents and wide stability arc",
+    badge: "Calm Depths",
+    description: "Gentle currents, wide stability arc, and frequent pearls.",
+    colorAccent: "#48e5ff",
     targetTime: 45,
-    safeAngle: 0.52,
-    drainRate: 16,
-    recoverRate: 14,
-    driftTorque: 0.2,
-    currentStrength: 0.75,
-    gustInterval: 6.0,
-    obstacleSpawnInterval: 3.2,
-    obstacleBaseSpeed: 95,
-    pearlSpawnInterval: 1.7,
+    safeAngle: 0.55,
+    drainRate: 14,
+    recoverRate: 16,
+    driftTorque: 0.16,
+    instabilityFactor: 0.85,
+    currentStrength: 0.7,
+    gustInterval: 6.2,
+    obstacleSpawnInterval: 3.3,
+    obstacleBaseSpeed: 90,
+    pearlSpawnInterval: 1.6,
   },
 };
 
@@ -42,6 +45,7 @@ function applyLevelConfig(levelKey) {
   stabilityState.stability = stabilityState.maxStability;
 
   gyroscope.driftTorque = cfg.driftTorque;
+  gyroscope.instabilityFactor = cfg.instabilityFactor;
   gyroscope.tiltAngle = 0;
   gyroscope.angularVelocity = 0;
 
@@ -79,6 +83,7 @@ const gyroscope = {
   damping: 0.94,
   maxTiltAngle: Math.PI / 2.2,
   driftTorque: 0.35,
+  instabilityFactor: 1.15,
   outerRingAngle: 0.25,
   innerRingAngle: -0.4,
   outerSpinSpeed: 0.9,
@@ -87,7 +92,7 @@ const gyroscope = {
 
 function updateGyroscopePhysics(dt, externalTorque = 0) {
   // Subtle unstable buoyancy torque pushes tilt further when off-center
-  const instabilityTorque = Math.sin(gyroscope.tiltAngle) * 1.15;
+  const instabilityTorque = Math.sin(gyroscope.tiltAngle) * gyroscope.instabilityFactor;
   const totalTorque = externalTorque + instabilityTorque + gyroscope.driftTorque;
 
   gyroscope.angularAcceleration = totalTorque;
