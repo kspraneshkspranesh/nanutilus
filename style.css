@@ -80,6 +80,64 @@ body {
   letter-spacing: 0.05em;
 }
 
+.hud-action-btn {
+  pointer-events: auto;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(72, 229, 255, 0.45);
+  background: rgba(10, 48, 78, 0.9);
+  color: #e6f7ff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.hud-action-btn:hover {
+  background: rgba(20, 74, 114, 0.95);
+  transform: translateY(-1px);
+}
+
+.compact-card {
+  width: min(460px, 100%);
+}
+
+.compact-card h2 {
+  font-size: 1.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.action-btn {
+  padding: 0.7rem 1.25rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(10, 42, 69, 0.9);
+  color: #e6f7ff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.action-btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(72, 229, 255, 0.65);
+}
+
+.action-btn.primary {
+  background: #1496b8;
+  border-color: #48e5ff;
+  color: #02111d;
+}
+
 .menu-card {
   width: min(760px, 100%);
   padding: 2rem;

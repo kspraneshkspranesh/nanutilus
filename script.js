@@ -2,7 +2,7 @@
 
 /**
  * Nautilus Gyroscope
- * Phase 17: HUD & Live Telemetry
+ * Phase 18: Pause, Resume & Quick Restart
  */
 
 const LEVELS = {
@@ -927,12 +927,63 @@ function startLevel(levelKey) {
   updateHud();
 }
 
+function togglePause() {
+  if (gameState.status === "playing") {
+    gameState.status = "paused";
+    const pauseOverlay = document.getElementById("pauseOverlay");
+    if (pauseOverlay) pauseOverlay.classList.remove("hidden");
+  } else if (gameState.status === "paused") {
+    resumeGame();
+  }
+}
+
+function resumeGame() {
+  if (gameState.status !== "paused") return;
+  gameState.status = "playing";
+  gameLoopState.lastTimestamp = 0;
+  const pauseOverlay = document.getElementById("pauseOverlay");
+  if (pauseOverlay) pauseOverlay.classList.add("hidden");
+}
+
+function restartCurrentLevel() {
+  const pauseOverlay = document.getElementById("pauseOverlay");
+  if (pauseOverlay) pauseOverlay.classList.add("hidden");
+  startLevel(gameState.currentLevelKey);
+}
+
+function returnToMenu() {
+  gameState.status = "menu";
+  const pauseOverlay = document.getElementById("pauseOverlay");
+  const menuOverlay = document.getElementById("menuOverlay");
+  if (pauseOverlay) pauseOverlay.classList.add("hidden");
+  if (hudElements.container) hudElements.container.classList.add("hidden");
+  if (menuOverlay) menuOverlay.classList.remove("hidden");
+}
+
 function setupMenu() {
   const buttons = document.querySelectorAll(".level-btn[data-level]");
   buttons.forEach((btn) => {
     btn.addEventListener("click", () => {
       startLevel(btn.dataset.level);
     });
+  });
+
+  const pauseBtn = document.getElementById("pauseBtn");
+  const resumeBtn = document.getElementById("resumeBtn");
+  const restartBtn = document.getElementById("restartBtn");
+  const pauseMenuBtn = document.getElementById("pauseMenuBtn");
+
+  if (pauseBtn) pauseBtn.addEventListener("click", togglePause);
+  if (resumeBtn) resumeBtn.addEventListener("click", resumeGame);
+  if (restartBtn) restartBtn.addEventListener("click", restartCurrentLevel);
+  if (pauseMenuBtn) pauseMenuBtn.addEventListener("click", returnToMenu);
+
+  window.addEventListener("keydown", (event) => {
+    if (event.code === "KeyP" || event.code === "Escape") {
+      if (gameState.status === "playing" || gameState.status === "paused") {
+        togglePause();
+      }
+    }
   });
 }
 

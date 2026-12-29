@@ -31,6 +31,9 @@
         <span class="hud-label">Tilt</span>
         <strong id="hudTilt">0°</strong>
       </div>
+      <button type="button" id="pauseBtn" class="hud-action-btn" aria-label="Pause Game">
+        Pause
+      </button>
     </header>
 
     <section id="menuOverlay" class="overlay" aria-label="Level Selection Menu">
@@ -60,6 +63,18 @@
             <strong class="level-title">Hard</strong>
             <span class="level-desc">Turbulent surges, narrow arc, 75s target</span>
           </button>
+        </div>
+      </div>
+    </section>
+    <section id="pauseOverlay" class="overlay hidden" aria-label="Pause Menu">
+      <div class="menu-card compact-card">
+        <p class="eyebrow">Simulation Paused</p>
+        <h2>Gyroscope Locked</h2>
+        <p class="subtitle">Press <strong>P</strong> or <strong>Esc</strong> to resume.</p>
+        <div class="action-row">
+          <button type="button" id="resumeBtn" class="action-btn primary">Resume</button>
+          <button type="button" id="restartBtn" class="action-btn">Restart</button>
+          <button type="button" id="pauseMenuBtn" class="action-btn">Level Menu</button>
         </div>
       </div>
     </section>
