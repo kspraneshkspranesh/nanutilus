@@ -2,7 +2,7 @@
 
 /**
  * Nautilus Gyroscope
- * Phase 20: Web Audio API Sound Effects
+ * Phase 21: Per-Level High Scores (localStorage)
  */
 
 const LEVELS = {
@@ -1001,10 +1001,45 @@ function startLevel(levelKey) {
   updateHud();
 }
 
+const HIGH_SCORE_KEY = "nautilus_gyroscope_highscores_v1";
+
+function loadHighScores() {
+  try {
+    const raw = window.localStorage.getItem(HIGH_SCORE_KEY);
+    return raw ? JSON.parse(raw) : { easy: 0, medium: 0, hard: 0 };
+  } catch {
+    return { easy: 0, medium: 0, hard: 0 };
+  }
+}
+
+function saveHighScore(levelKey, score) {
+  const scores = loadHighScores();
+  const prev = scores[levelKey] || 0;
+  if (score > prev) {
+    scores[levelKey] = score;
+    try {
+      window.localStorage.setItem(HIGH_SCORE_KEY, JSON.stringify(scores));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+  return Math.max(prev, score);
+}
+
+function refreshMenuBestScores() {
+  const scores = loadHighScores();
+  document.querySelectorAll(".level-best[data-best]").forEach((el) => {
+    const key = el.dataset.best;
+    el.textContent = `Best: ${scores[key] || 0}`;
+  });
+}
+
 function endGame(isWin) {
   gameState.status = isWin ? "won" : "lost";
   soundEngine.playEnd(isWin);
   const cfg = LEVELS[gameState.currentLevelKey] || LEVELS.easy;
+  const bestScore = saveHighScore(cfg.key, scoreState.score);
+  refreshMenuBestScores();
   const endOverlay = document.getElementById("endOverlay");
   const endEyebrow = document.getElementById("endEyebrow");
   const endTitle = document.getElementById("endTitle");
@@ -1025,6 +1060,7 @@ function endGame(isWin) {
   if (endStats) {
     endStats.innerHTML = `
       <span>Score: <strong>${scoreState.score}</strong></span>
+      <span>Best: <strong>${bestScore}</strong></span>
       <span>Pearls: <strong>${scoreState.pearlsCollected}</strong></span>
       <span>Time: <strong>${Math.min(gameState.elapsedTime, cfg.targetTime).toFixed(1)}s</strong></span>
     `;
@@ -1064,6 +1100,7 @@ function returnToMenu() {
   if (pauseOverlay) pauseOverlay.classList.add("hidden");
   if (endOverlay) endOverlay.classList.add("hidden");
   if (hudElements.container) hudElements.container.classList.add("hidden");
+  refreshMenuBestScores();
   if (menuOverlay) menuOverlay.classList.remove("hidden");
 }
 
@@ -1108,6 +1145,7 @@ window.addEventListener("DOMContentLoaded", () => {
   setupControls(viewport.canvas);
   setupHud();
   setupMenu();
+  refreshMenuBestScores();
   applyLevelConfig("easy");
   window.addEventListener("resize", resizeCanvas);
   startGameLoop();

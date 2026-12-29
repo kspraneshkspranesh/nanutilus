@@ -246,3 +246,10 @@ body {
   color: #b7d9ec;
   line-height: 1.35;
 }
+
+.level-best {
+  margin-top: 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #8effc1;
+}
